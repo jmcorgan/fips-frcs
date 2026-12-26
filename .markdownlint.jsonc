@@ -1,0 +1,12 @@
+// markdownlint config for the FRC specification series.
+//
+// Picked up automatically by the markdownlint CLI and editor extensions
+// for any file under this tree.
+{
+  // Inherit defaults for everything not listed below.
+  "default": true,
+
+  // MD013/line-length: tables and long references routinely exceed 80
+  // characters, and rewrapping prose to satisfy it hurts readability.
+  "MD013": false
+}

@@ -1,0 +1,32 @@
+Copyright (c) 2026 Johnathan Corgan
+
+The FRC series is published under two licenses.
+
+Document text
+-------------
+
+The text of every FRC, and every other document in this repository, is
+licensed under the Creative Commons Attribution 4.0 International License
+(CC BY 4.0). The full legal code is in LICENSES/CC-BY-4.0.txt and at
+https://creativecommons.org/licenses/by/4.0/legalcode
+
+Code components
+---------------
+
+Code components inside an FRC are licensed under the MIT License. The full
+text is in LICENSES/MIT.txt.
+
+A code component is:
+
+  1. the content of a fenced code block whose info string is anything other
+     than "text", such as a programming language, data format, schema or
+     grammar; or
+
+  2. the content of any section or appendix of an FRC titled "Test vectors".
+
+Everything else in an FRC, including diagrams in "text" code blocks, is
+document text.
+
+FRC-0001, Section 8, points here.
+
+SPDX-License-Identifier: CC-BY-4.0 AND MIT
