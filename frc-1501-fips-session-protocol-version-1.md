@@ -441,10 +441,17 @@ If it decrypts with one, the node now knows who the initiator is. It MUST check 
 If not, it MUST discard the candidate. Someone has proven a key of their own, but claimed the address of
 another.
 
-If so, and Section 6.4 does not say otherwise, the node *takes* the candidate. If the session was not
-established, it is now. The candidates whose `SessionSetup` came before that one's are discarded. The node
-MUST at once send a `CoordsWarmup`, which confirms the handshake to the initiator, and SHOULD answer probes
-as in Section 7.5, since to the initiator it may be a rekey.
+**Does it want this peer?** A node MAY refuse particular peers, for example by a list. It decides by the
+public key that the `SessionMsg3` has just proven, or by its node address, all 16 bytes. It can only decide
+now, since nothing before this message says who the initiator is. A node that refuses MUST discard the
+candidate and send nothing: no `CoordsWarmup`, and no answer to a probe. To the initiator that is the same
+as a `SessionMsg3` that was lost (Section 6.5). If the node has a session with this peer, it ends it as well
+(Section 9).
+
+If the checks pass and the node wants the peer, and Section 6.4 does not say otherwise, the node *takes* the
+candidate. If the session was not established, it is now. The candidates whose `SessionSetup` came before
+that one's are discarded. The node MUST at once send a `CoordsWarmup`, which confirms the handshake to the
+initiator, and SHOULD answer probes as in Section 7.5, since to the initiator it may be a rekey.
 
 Encrypted messages that arrive before the `SessionMsg3` cannot be decrypted, and are lost.
 
@@ -740,6 +747,8 @@ There is no message for it. A node forgets a session, and sends nothing, when:
   change nothing for a session.
 - **It is no longer needed.** A node MAY end a session that it has started for a purpose of its own, such as
   a test.
+- **The peer is no longer wanted.** A node MAY end a session with a peer that it now refuses (Section 6.3),
+  at any time. The peer is not told. Its next handshake, a rekey to it, gets no confirmation.
 
 If there is no next step toward the peer for a message, the session stays. If it was `Data`, the node should
 look the peer up again (FRC-1403), and can keep the data until then. Other messages are lost.
@@ -935,7 +944,12 @@ known by. Nobody signs anything, so neither can prove to a third that the other 
 steals a node key can pass as that node from then on, but cannot read what was recorded before.
 
 A session says who the other is, and not what they may do. A node that refuses a neighbor (FRC-1201) can
-still get sessions from it by way of others. The services have to decide whom they serve.
+still get sessions from it by way of others. It can refuse those too, by the key (Section 6.3). Beyond that,
+the services have to decide whom they serve.
+
+A refusal does not hide the node. It has answered the `SessionSetup` before it knew who was asking, and only
+the holder of its key can make that answer. So whoever knows a node's public key can find out that it is
+there. What the refused peer does not get is a session, or any sign of why.
 
 ### 14.2 False messages
 
@@ -947,6 +961,9 @@ Anyone who can send a datagram into the mesh can write any sender on it.
   all places for a peer are full of false ones, a real rekey of that peer has to wait. The node's own rekeys
   still work.
 - **A recorded `SessionSetup`** is answered with a new ephemeral key. Whoever sent it cannot go on.
+- **A peer that is refused** (Section 6.3) can start again as often as it likes, and each `SessionSetup`
+  costs the node an answer before it can refuse. The limits of Section 6.2 hold that down; they count by
+  neighbor, since the key is not known yet.
 - **A false `SessionAck` or `SessionMsg3`** changes nothing in the session. A `SessionAck` costs a
   Diffie-Hellman calculation before it can be recognized, as long as an attempt is waiting. A `SessionMsg3`
   mostly costs only an attempt to decrypt for each candidate.

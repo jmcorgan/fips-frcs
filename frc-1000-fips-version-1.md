@@ -227,8 +227,8 @@ Anyone who can send into the mesh can make such a signal, so a sender acts on on
 (FRC-1501). Any node on the way can set or remove the mark for congestion.
 
 **Refusing a peer does not keep it out.** A node that does not accept another as a peer can still be reached
-by it, through others and in a session. What a service allows, it has to decide for itself, by the key of
-the other end (FRC-1501).
+by it, through others and in a session. It can refuse the session as well, by the key of the other end, and
+what a service allows, it has to decide for itself (FRC-1501).
 
 **One key does everything.** It signs, and it is part of every handshake. FRC-1101 lists each use and shows
 why none can be mistaken for another. A new use has to be added to that list, with the same proof. Whoever
