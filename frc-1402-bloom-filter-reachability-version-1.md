@@ -44,7 +44,7 @@ no larger. This is what makes it possible to summarize a whole part of the mesh 
 The filters follow the spanning tree (FRC-1401). In it, every node but one, the root, has one of its
 neighbors as its parent. Links between other neighbors are not part of the tree. A node's *tree peers* are
 its parent and its children. To each of its neighbors, or *peers*, a node sends a filter with its own
-address and everything that its *other* tree peers have told it:
+address and everything that its *other* tree peers have told it (Section 5.3 has one exception):
 
 ```text
              R                P tells R:  P, S, T
@@ -125,15 +125,19 @@ sends to a peer MUST contain exactly these:
 - the node's own address;
 - the stored filters of all its tree peers, except that of the peer it is sent to.
 
+There is one exception. For a child that gives the node's own filter back to it, Section 5.3 allows
+something else in the place of the child's stored filter.
+
 A node MUST NOT add that peer's own filter. It would tell the peer that it can reach through the node what
 the node can only reach through the peer. And it MUST NOT add the filter of a peer that is not a tree peer.
 
 A node makes each filter anew from the stored ones, and so an address goes away when the node that put it in
 is gone. This works because there are no circles in a tree. In a circle, nodes could go on telling each
-other about a node that is gone, for ever.
+other about a node that is gone, for ever. A circle can arise all the same, when a node takes another for
+its child that has a different parent by now. Section 5.3 is about that.
 
 A node sends filters to all its peers, whether they are tree peers or not. For one that is not, no filter is
-left out.
+left out, apart from the exception of Section 5.3.
 
 The addresses in a peer's stored filter are those that may be reached through it. The filter does not say
 how far away they are, or whether another peer is the better way. If a node has no filter from a peer,
@@ -214,17 +218,17 @@ frame has never left. Then the filter counts as lost (Section 5.4).
 
 ### 5.2 What to do with one that arrives
 
-A receiver goes through these steps. To discard or refuse a filter means that the stored one stays, and that
-nothing is sent.
+A receiver goes through these steps. To discard a filter means that the stored one stays, and that nothing
+is sent.
 
 1. If the message does not have the form of Section 4.1, it MUST discard it.
-2. If `sequence` is 0, or not larger than that of the last one it accepted from this peer or of one it keeps
-   under Section 5.3, it MUST discard it. It is an old one that was overtaken.
+2. If `sequence` is 0, or not larger than that of the last one it accepted from this peer, it MUST discard
+   it. It is an old one that was overtaken.
 3. If the filter is too full, it MAY discard it. It MUST NOT do so if the error rate (Section 2.3) is 20% or
    less, which is up to 5,937 bits set.
-4. If the filter comes from a child and gives the node's own filter back to it, it MAY refuse it, as Section
-   5.3 says.
-5. Otherwise it MUST accept the filter, which then takes the place of the one before.
+4. Otherwise it MUST accept the filter, which then takes the place of the one before. That is also so for
+   a filter from a child that gives the node's own filter back to it. Section 5.3 says what the node may do
+   then.
 
 Step 3 is a protection. A filter with nearly all bits set says yes to every address. A peer that sends one
 would get requests for everybody, and if it is a tree peer, it would spoil the filters that the node sends
@@ -245,23 +249,51 @@ which is nearly the whole mesh, and so most of what the old parent had told it b
 before the child's announcement of its new parent (FRC-1401), the old parent believes until then that it can
 reach most of the mesh through its child, and tells its own parent so.
 
-A node MAY guard against that by refusing a filter from a child that contains most of the last filter the
-node has sent to the child, or of one that was the last until shortly before. How it recognizes that is its
-own choice, but there are three conditions:
+Mostly this is over when the announcement arrives. It can also last: the announcement may be lost, or a
+node further down may have such a child of its own. Then what a node tells its child comes back to it again
+and again. That is a circle (Section 3), and a node that has left the mesh stays in the filters for as long
+as it lasts.
 
-- It MUST NOT refuse a filter from a child of which it has no stored filter. It would then know of nobody
-  below that child.
-- The chance that it refuses a filter that has nothing to do with its own MUST be negligible, however full
-  the two are, up to the limit of step 3. If 60% of the bits of a filter are set, it has about 60% of the
-  bits of any other one by chance. Only clearly more than that says something.
-- It MUST NOT refuse for good. A part of the mesh can really have moved to below the child, and the child
-  has no reason to send its filter a second time. So the node has to keep the refused filter and accept it
-  after a while, or as soon as the peer is no longer its child, unless it accepts or refuses a newer one
-  first.
+A filter from a child *gives back* the node's own if both of these are true for the last filter that the
+node has sent to the child, or for one that was the last until shortly before:
 
-About 100 s is a good time to wait. That is enough for the news of a changed parent to arrive, even if it is
-lost once or twice. If the child sends another filter that gives back the same one of the node's, the time
-should run from the first refusal. If it gives back a different one, the time starts anew.
+- It contains clearly more of that filter than chance explains, however full the two are, up to the limit
+  of step 3 of Section 5.2. If 60% of the bits of a filter are set, it has about 60% of the bits of any
+  other one by chance. Only clearly more than that says something.
+- It contains most of the node's ancestors (FRC-1401), or most of the node itself and its other children,
+  counting only those that are in the filter that was sent. None of these can be below an honest child. The
+  first condition is not enough without this one: a part of the mesh can really have moved to below the
+  child, and the child's filter then has much of what the child was told before.
+
+While the filters of a child give back the node's own, a later one does so too if it meets the second
+condition alone.
+
+The node accepts such a filter like any other (Section 5.2), and it goes on using it to see who can be
+reached through the child. But in the filters that it sends (Section 3), it MAY put one of these in the
+place of that child's stored filter:
+
+- the last filter from the child that did not give back the node's own, for a short time, until it is clear
+  where the child is;
+- the child's address alone, for a short time, so that nodes that are gone drop out of the circle;
+- nothing, if another of its tree peers has the child in its filter, and most of what was below the child.
+  The child then most likely has another parent. For as long as that is so, the node treats it as a peer
+  that is not a tree peer, also when it passes on a request (FRC-1403).
+
+When it does this and for how long is its own choice, but there are three conditions:
+
+- It MUST NOT do so for a child whose stored filter does not give back the node's own. The first filter
+  from the child that does not do so ends it.
+- It MUST NOT leave out for long what is below a child that no other tree peer has in its filter. Nodes that
+  really are below the child cannot be found from elsewhere in the meantime. And a filter can meet the
+  second condition by chance although the child is honest: one with 1,000 addresses has a given other
+  address in about one case in 50 (Section 2.3).
+- It MAY leave them out for longer only while the filters it sends would otherwise be so full that a
+  receiver may discard them (Section 5.2, step 3), and only if that brings them under this limit.
+
+About 10 s is a good time to find out where the child is. Most announcements of a new parent have arrived
+by then. If the child says again that the node is its parent (FRC-1401), that counts for more than what
+another peer has in its filter. About 8 s is enough for a filter to go once round most circles, and a
+minute or more should lie between two such pauses.
 
 ### 5.4 When one is lost
 
@@ -282,7 +314,7 @@ FMP reports four events for each peer (FRC-1201). In each case the node MUST do 
 | Event | What the node does |
 | ----- | ------------------ |
 | Established | Begins without a stored filter from the peer, and sends it its own as soon as it has heard from it (Section 5.1) |
-| Lost | Forgets the peer's stored filter and its sequence, a refused filter that it keeps (Section 5.3), and which filter it last sent to the peer. Its own sequence goes on (Section 5.1) |
+| Lost | Forgets the peer's stored filter and its sequence, what it has concluded about the peer under Section 5.3, and which filters it has sent to the peer. Its own sequence goes on (Section 5.1) |
 | Restarted | The same as if the peer had been lost and then established |
 | Switched | Sends the peer its filter, even if it is the same as the last one. The peer may have lost what it had |
 
@@ -298,7 +330,7 @@ whichever of the two began it, even if the filter is the same.
 ## 7. Conformance
 
 Every FIPS version 1 implementation has to conform to this document. It is free in when it sends within the
-limits of Sections 5.1 and 5.4, and in whether and how it uses steps 3 and 4 of Section 5.2.
+limits of Sections 5.1 and 5.4, and in whether and how it uses step 3 of Section 5.2 and the exception of Section 5.3.
 
 ## 8. Security considerations
 
@@ -309,7 +341,9 @@ away is only as true as every node on the way has been. The one limit is step 3 
 
 **A tree peer can spoil the filters of others.** What it sends is part of what the node sends to its other
 peers. If it fills its filter just below what the node accepts, those of the node can become too full for
-its peers. They then keep the old ones, and no longer hear of changes.
+its peers. They then keep the old ones, and no longer hear of changes. Section 5.3 does not protect against
+a peer that means harm: such a peer can leave out the few addresses by which the node would recognize its
+own filter.
 
 **Bad addresses.** For about one node address in 2,000, some of the five positions are the same, and for one
 in 8,000 all of them. Such an address appears to be in many filters it is not in. Anyone can make keys until

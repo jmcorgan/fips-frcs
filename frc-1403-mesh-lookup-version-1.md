@@ -208,7 +208,8 @@ For each attempt, the origin:
 1. MUST choose a new `request_id` at random, so that nobody can guess it;
 2. sets `target`, its own node address as `origin`, its own coordinate as it is now, and a `ttl`;
 3. sends the request to tree peers that have the target. If there are none, it MAY send it to other peers
-   that have it. It SHOULD NOT send it to anyone else.
+   that have it. It SHOULD NOT send it to anyone else. A child that the node treats as a peer that is not a
+   tree peer (FRC-1402, Section 5.3) counts among the other peers here.
 
 It should send to all of these peers. If it sends only to some, it should take others the next time, since a
 filter can be wrong. Those that do not have the target are not asked, because a filter does not miss an
@@ -306,6 +307,9 @@ A node goes through these steps. To *discard* means that nothing is sent.
    - the tree peers that have the target;
    - if there is no such tree peer, the other peers that have it;
    - in both cases without the peer the request came from.
+
+   A child that the node treats as a peer that is not a tree peer (FRC-1402, Section 5.3) counts among the
+   other peers here.
 
    If nobody is left, it discards the request.
 8. If it has passed on another request for this target from this peer in the last 2 s, it SHOULD discard
